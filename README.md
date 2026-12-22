@@ -2,6 +2,8 @@
 
 VirtualDataGrid harici kütüphane bağımlılığı bulunmayan, binlerce kayıttan oluşan veri setlerini, sabit satır yüksekliği ve sanal kaydırma (virtual scrolling) tekniğiyle yüksek performansta listeleyen tablo bileşenidir. 
 
+[Demo](https://novaa-git.github.io/VirtualDataGrid/)
+
 > 🌐 **[Read in English (README.en.md)](./README.en.md)**
 
 ---
