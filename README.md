@@ -4,6 +4,7 @@ VirtualDataGrid harici kütüphane bağımlılığı bulunmayan, binlerce kayıt
 
 [Demo](https://novaa-git.github.io/VirtualDataGrid/)
 
+
 > 🌐 **[Read in English (README.en.md)](./README.en.md)**
 
 ---
