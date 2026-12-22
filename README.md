@@ -1,6 +1,6 @@
 # VirtualDataGrid v3.0
 
-Sıfır bağımlılıklı (Zero-Dependency), sabit satır yükseklikli, temalı, sabit (sticky) sütunlu, koşullu renklendirmeli ve özel hücre şablonlu yüksek performanslı sanal tablo (virtual scroll) bileşeni.
+VirtualDataGrid harici kütüphane bağımlılığı bulunmayan (Vanilla JS), on binlerce satırlık veri setlerini sabit satır yüksekliği ve sanal kaydırma (virtual scrolling) tekniğiyle yüksek performansta listeleyen tablo bileşenidir. 
 
 > 🌐 **[Read in English (README.en.md)](./README.en.md)**
 
