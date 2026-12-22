@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VirtualDataGrid v3.0 - Modüler Demo</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 24px;
+    }
+    .demo-wrapper {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .demo-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+      background: #ffffff;
+      padding: 16px 20px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .demo-header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .demo-header p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #64748b;
+    }
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .demo-controls select, .demo-controls button {
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .demo-controls button:hover {
+      border-color: #2563eb;
+      color: #2563eb;
+    }
+    .demo-log {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="demo-wrapper">
+  <div class="demo-header">
+    <div>
+      <h1>VirtualDataGrid v3.0 — Modüler Yapı Demosu</h1>
+      <p>10.000 satır • Sticky sütunlar • Çift tıklayarak düzenleme • Klavye navigasyonu</p>
+    </div>
+    <div class="demo-controls">
+      <label for="themeSelect" style="font-size: 13px; font-weight: 500;">Tema:</label>
+      <select id="themeSelect">
+        <option value="light">Light (Varsayılan)</option>
+        <option value="dark">Dark</option>
+        <option value="emerald">Emerald</option>
+        <option value="purple">Purple</option>
+      </select>
+      <button type="button" id="btnRowCompact">Sıkı Satır (34px)</button>
+      <button type="button" id="btnRowNormal">Normal Satır (42px)</button>
+      <button type="button" id="btnClearSel">Seçimi Temizle</button>
+    </div>
+  </div>
+
+  <!-- Tablo Konteyneri -->
+  <div id="gridContainer"></div>
+
+  <!-- Olay Günlüğü -->
+  <div class="demo-log" id="eventLog">Durum: Tablo hazır. Hücrelere çift tıklayarak düzenleyebilir veya ok tuşlarıyla gezinebilirsiniz.</div>
+</div>
+
+<!-- 1. Adım: Stil ve Tema Modülü -->
+<script src="vdg-styles.js"></script>
+<!-- 2. Adım: Veri İşleme ve Dışa Aktarma Modülü -->
+<script src="vdg-data.js"></script>
+<!-- 3. Adım: DOM ve Sanal Satır Çizim Modülü -->
+<script src="vdg-renderer.js"></script>
+<!-- 4. Adım: Ana Kontrolcü Modülü (En sonda yüklenmeli) -->
+<script src="vdg-core.js"></script>
+
+<script>
+  // 10.000 adet örnek kayıt üretimi
+  function generateSampleData(count) {
+    const names = ['Ahmet Yılmaz', 'Ayşe Kaya', 'Mehmet Demir', 'Zeynep Çelik', 'Can Özkan', 'Elif Şahin', 'Burak Yıldız', 'Selin Arslan'];
+    const depts = ['Yazılım', 'Finans', 'Pazarlama', 'İnsan Kaynakları', 'Operasyon', 'Satış'];
+    const statuses = ['Aktif', 'İzinli', 'Beklemede', 'Pasif'];
+
+    const rows = [];
+    for (let i = 1; i <= count; i++) {
+      const perf = Math.floor(Math.random() * 101);
+      const salary = 32000 + Math.floor(Math.random() * 68) * 1000;
+      rows.push({
+        id: i,
+        name: names[i % names.length] + ' #' + i,
+        department: depts[i % depts.length],
+        status: statuses[i % statuses.length],
+        performance: perf,
+        salary: salary,
+        city: i % 2 === 0 ? 'İstanbul' : (i % 3 === 0 ? 'Ankara' : 'İzmir')
+      });
+    }
+    return rows;
+  }
+
+  const logEl = document.getElementById('eventLog');
+  const log = (msg) => { logEl.textContent = `Son Olay: ${msg}`; };
+
+  // Tablo Başlatma
+  const grid = new VirtualDataGrid('#gridContainer', {
+    height: 480,
+    rowHeight: 42,
+    theme: 'light',
+    selectable: true,
+    stickySelection: true,
+    searchable: true,
+    exportable: true,
+    storageKey: 'vdg_demo_v3_cols',
+    columns: [
+      { key: 'id', title: 'ID', width: 80, sticky: true, align: 'center' },
+      { key: 'name', title: 'Personel Adı', width: 210, sticky: true, editable: true },
+      { key: 'department', title: 'Departman', width: 160, editable: true },
+      {
+        key: 'status',
+        title: 'Durum',
+        width: 130,
+        align: 'center',
+        render: (val) => {
+          const colors = {
+            'Aktif': 'background:#dcfce7;color:#166534;',
+            'İzinli': 'background:#fef9c3;color:#854d0e;',
+            'Beklemede': 'background:#e0f2fe;color:#075985;',
+            'Pasif': 'background:#fee2e2;color:#991b1b;'
+          };
+          return `<span class="vdg-badge" style="${colors[val] || ''}">${val}</span>`;
+        }
+      },
+      {
+        key: 'performance',
+        title: 'Performans',
+        width: 170,
+        render: (val) => {
+          const barColor = val >= 75 ? '#10b981' : (val >= 45 ? '#f59e0b' : '#ef4444');
+          return `
+            <div style="display:flex;align-items:center;gap:8px;width:100%;">
+              <div class="vdg-progress"><div class="vdg-progress-bar" style="width:${val}%;background:${barColor};"></div></div>
+              <span style="font-size:12px;min-width:32px;text-align:right;">%${val}</span>
+            </div>
+          `;
+        }
+      },
+      {
+        key: 'salary',
+        title: 'Maaş (₺)',
+        width: 140,
+        align: 'right',
+        editable: true,
+        render: (val) => Number(val).toLocaleString('tr-TR') + ' ₺',
+        cellStyle: (val) => val >= 85000 ? { fontWeight: '700', color: '#059669' } : null
+      },
+      { key: 'city', title: 'Şehir', width: 140, editable: true }
+    ],
+    data: generateSampleData(10000),
+    onCellEdit: ({ row, key, oldValue, newValue }) => {
+      log(`Hücre düzenlendi [ID: ${row.id}] ${key}: "${oldValue}" -> "${newValue}"`);
+    },
+    onSelectionChange: (selectedRows) => {
+      log(`${selectedRows.length} satır seçili.`);
+    },
+    onRowClick: (row) => {
+      log(`Satıra tıklandı -> ${row.name} (${row.department})`);
+    }
+  });
+
+  // Üst Kontrol Butonları
+  document.getElementById('themeSelect').addEventListener('change', (e) => {
+    grid.setTheme(e.target.value);
+    log(`Tema değiştirildi: ${e.target.value}`);
+  });
+
+  document.getElementById('btnRowCompact').addEventListener('click', () => {
+    grid.setRowHeight(34);
+    log('Satır yüksekliği 34px yapıldı.');
+  });
+
+  document.getElementById('btnRowNormal').addEventListener('click', () => {
+    grid.setRowHeight(42);
+    log('Satır yüksekliği 42px yapıldı.');
+  });
+
+  document.getElementById('btnClearSel').addEventListener('click', () => {
+    grid.clearSelection();
+    log('Tüm seçimler temizlendi.');
+  });
+</script>
+
+</body>
+</html>
