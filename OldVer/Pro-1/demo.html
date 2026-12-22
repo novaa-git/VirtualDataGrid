@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VirtualDataGrid - Harici JS Bileşeni Kullanım Örneği</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      margin: 0;
+      padding: 24px;
+      color: #0f172a;
+    }
+    .page-container {
+      max-width: 1150px;
+      margin: 0 auto;
+    }
+    .header-box {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .header-box h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .header-box p {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: #475569;
+    }
+    .demo-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .demo-btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .demo-btn:hover {
+      background: #e2e8f0;
+    }
+    .log-bar {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #1e293b;
+      color: #38bdf8;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-container">
+    <div class="header-box">
+      <div>
+        <h1>VirtualDataGrid JS Kontrolü (Örnek Entegrasyon)</h1>
+        <p>Harici <code>virtual-data-grid.js</code> dosyası sayfaya bağlanarak 10.000 kayıt tek satır kodla başlatıldı.</p>
+      </div>
+      <div class="demo-actions">
+        <button class="demo-btn" id="btnLoad5k">5.000 Yeni Kayıt Yükle</button>
+        <button class="demo-btn" id="btnGetSelected">Seçili Satırları Göster</button>
+        <button class="demo-btn" id="btnClearSel">Seçimi Temizle</button>
+      </div>
+    </div>
+
+    <!-- Tablonun bağlanacağı hedef HTML etiketi -->
+    <div id="myGrid"></div>
+
+    <div class="log-bar" id="eventLog">Olay Günlüğü: Tablo hazır. Hücreye çift tıklayarak düzenleyebilir veya satır seçebilirsiniz.</div>
+  </div>
+
+  <!-- 1. Harici JS Kontrolünü Sayfaya Dahil Edin -->
+  <script src="virtual-data-grid.js"></script>
+
+  <!-- 2. Kontrolü İstediğiniz HTML Elementine Bağlayın -->
+  <script>
+    const columnsConfig = [
+      { key: 'id', title: 'ID', width: 75, editable: false },
+      { key: 'fullName', title: 'Ad Soyad', width: 200 },
+      { key: 'department', title: 'Departman', width: 160 },
+      {
+        key: 'salary',
+        title: 'Maaş (₺)',
+        width: 130,
+        formatter: (val) => `<strong>${Number(val).toLocaleString('tr-TR')} ₺</strong>`
+      },
+      { key: 'notes', title: 'Açıklama / Notlar', width: 320, dynamicHeight: true }
+    ];
+
+    function generateMockData(count) {
+      const departments = ['Yazılım Geliştirme', 'Ürün Yönetimi', 'Finans', 'İnsan Kaynakları', 'Veri Analitiği'];
+      const sampleNotes = [
+        'Standart görev tanımı.',
+        'Q4 projeleri kapsamında mikroservis geçişi ve performans optimizasyonu süreçlerinden sorumludur.',
+        'Uzaktan çalışma modeline dahil. Haftalık sprint toplantılarına katılır.',
+        'Yıllık bütçe planlaması, maliyet analizi ve departmanlar arası raporlama koordinasyonunu yürütmektedir.'
+      ];
+      return Array.from({ length: count }, (_, i) => ({
+        id: i + 1,
+        fullName: `Personel ${i + 1}`,
+        department: departments[i % departments.length],
+        salary: 32000 + (i % 45) * 1250,
+        notes: sampleNotes[i % sampleNotes.length]
+      }));
+    }
+
+    const logEl = document.getElementById('eventLog');
+
+    // Kontrolü Başlatma
+    const grid = new VirtualDataGrid('#myGrid', {
+      columns: columnsConfig,
+      data: generateMockData(10000),
+      height: 460,
+      storageKey: 'demo_vdg_prefs_v1', // Sütun sırası ve genişlikleri otomatik hatırlanır
+      onCellEdit: ({ row, key, oldValue, newValue }) => {
+        logEl.textContent = `Olay [onCellEdit]: ID #${row.id} -> "${key}" alanı "${oldValue}" iken "${newValue}" olarak güncellendi.`;
+      },
+      onSelectionChange: (selectedRows) => {
+        logEl.textContent = `Olay [onSelectionChange]: Toplam ${selectedRows.length} satır seçili.`;
+      }
+    });
+
+    // Dışarıdan API Metotları ile Kontrol Etme Örnekleri
+    document.getElementById('btnLoad5k').addEventListener('click', () => {
+      grid.setData(generateMockData(5000));
+      logEl.textContent = 'API [setData]: 5.000 yeni kayıt tabloya yüklendi.';
+    });
+
+    document.getElementById('btnGetSelected').addEventListener('click', () => {
+      const selected = grid.getSelectedRows();
+      alert(`Seçili kayıt sayısı: ${selected.length}`);
+    });
+
+    document.getElementById('btnClearSel').addEventListener('click', () => {
+      grid.clearSelection();
+      logEl.textContent = 'API [clearSelection]: Tüm seçimler temizlendi.';
+    });
+  </script>
+</body>
+</html>

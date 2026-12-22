@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VirtualDataGrid - Sabit Satır Yüksekliği & Tema Desteği</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 24px;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    body.dark-page {
+      background-color: #020617;
+      color: #f8fafc;
+    }
+    .container {
+      max-width: 1150px;
+      margin: 0 auto;
+    }
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+      background: #ffffff;
+      padding: 16px 20px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    body.dark-page .header-bar {
+      background: #0f172a;
+      border-color: #1e293b;
+    }
+    .header-bar h1 {
+      margin: 0;
+      font-size: 19px;
+    }
+    .header-bar p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      opacity: 0.75;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .theme-btn {
+      padding: 7px 13px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .theme-btn:hover {
+      background: #f8fafc;
+    }
+    .density-select {
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <div>
+        <h1>VirtualDataGrid (Sabit Satır Yüksekliği + Tema Motoru)</h1>
+        <p>10.000 kayıt üzerinde O(1) sabit yükseklik hesaplaması ve anlık renk teması geçişi</p>
+      </div>
+      <div class="controls">
+        <select id="rowHeightSelect" class="density-select" title="Satır Yüksekliği">
+          <option value="32">Sıkı (32px)</option>
+          <option value="40" selected>Standart (40px)</option>
+          <option value="52">Geniş (52px)</option>
+        </select>
+        <button class="theme-btn" onclick="applyTheme('light')">☀️ Açık Tema</button>
+        <button class="theme-btn" onclick="applyTheme('dark')">🌙 Koyu Tema</button>
+        <button class="theme-btn" onclick="applyTheme('emerald')">🌿 Zümrüt</button>
+        <button class="theme-btn" onclick="applyTheme('purple')">🍇 Mor</button>
+        <button class="theme-btn" onclick="applyCustomBrandTheme()">🎨 Özel Kurumsal Renk</button>
+      </div>
+    </div>
+
+    <div id="myGrid"></div>
+  </div>
+
+  <script src="virtual-data-grid.js"></script>
+  <script>
+    const columns = [
+      { key: 'id', title: 'ID', width: 80, align: 'center' },
+      { key: 'fullName', title: 'Ad Soyad', width: 200, editable: true },
+      { key: 'department', title: 'Departman', width: 170, editable: true },
+      { key: 'role', title: 'Pozisyon', width: 190, editable: true },
+      { key: 'email', title: 'E-Posta', width: 240, editable: true },
+      {
+        key: 'salary',
+        title: 'Maaş',
+        width: 130,
+        align: 'right',
+        editable: true,
+        formatter: (val) => `${Number(val).toLocaleString('tr-TR')} ₺`
+      },
+      { key: 'city', title: 'Şehir', width: 130, editable: true }
+    ];
+
+    const firstNames = ['Ahmet', 'Zeynep', 'Mehmet', 'Elif', 'Can', 'Deniz', 'Burak', 'Selin', 'Emre', 'Ayşe'];
+    const lastNames = ['Yılmaz', 'Kaya', 'Demir', 'Çelik', 'Şahin', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan'];
+    const departments = ['Yazılım Geliştirme', 'Ürün Yönetimi', 'İnsan Kaynakları', 'Finans', 'Pazarlama', 'Operasyon'];
+    const roles = ['Kıdemli Uzman', 'Takım Lideri', 'Analist', 'Mühendis', 'Koordinatör', 'Direktör'];
+    const cities = ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Eskişehir'];
+
+    const sampleData = Array.from({ length: 10000 }, (_, i) => {
+      const fn = firstNames[i % firstNames.length];
+      const ln = lastNames[(i * 3) % lastNames.length];
+      return {
+        id: i + 1,
+        fullName: `${fn} ${ln}`,
+        department: departments[i % departments.length],
+        role: roles[(i * 2) % roles.length],
+        email: `${fn.toLowerCase()}.${ln.toLowerCase()}${i + 1}@kurumsal.com`,
+        salary: 32000 + (i % 65) * 1250,
+        city: cities[i % cities.length]
+      };
+    });
+
+    const grid = new VirtualDataGrid('#myGrid', {
+      columns: columns,
+      data: sampleData,
+      rowHeight: 40,
+      viewportHeight: 460,
+      theme: 'light',
+      storageKey: 'vdg_fixed_demo_v1',
+      onCellEdit: (info) => {
+        console.log('Hücre güncellendi:', info);
+      }
+    });
+
+    document.getElementById('rowHeightSelect').addEventListener('change', (e) => {
+      grid.setRowHeight(e.target.value);
+    });
+
+    function applyTheme(name) {
+      document.body.classList.toggle('dark-page', name === 'dark');
+      grid.setTheme(name);
+    }
+
+    function applyCustomBrandTheme() {
+      document.body.classList.remove('dark-page');
+      grid.setTheme('light', {
+        '--vdg-header-bg': '#9a3412',
+        '--vdg-header-hover': '#7c2d12',
+        '--vdg-primary': '#ea580c',
+        '--vdg-primary-hover': '#c2410c',
+        '--vdg-primary-soft': '#fff7ed',
+        '--vdg-selected-bg': '#ffedd5',
+        '--vdg-focus-ring': '#f97316',
+        '--vdg-border': '#fed7aa',
+        '--vdg-surface': '#fff7ed'
+      });
+    }
+  </script>
+</body>
+</html>

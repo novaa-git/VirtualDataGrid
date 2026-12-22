@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enterprise Virtual Scroll Table - Ultimate Edition</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
+      --bg-body: #f8fafc;
+      --bg-surface: #ffffff;
+      --header-bg: #1e293b;
+      --header-text: #f8fafc;
+      --border-color: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --row-hover: #f1f5f9;
+      --row-selected: #dbeafe;
+      --focus-ring: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      margin: 0;
+      padding: 20px;
+      line-height: 1.4;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+    }
+
+    /* Araç Çubuğu */
+    .toolbar {
+      background: var(--bg-surface);
+      padding: 12px 16px;
+      border-radius: 10px 10px 0 0;
+      border: 1px solid var(--border-color);
+      border-bottom: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input, .select-input {
+      padding: 7px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-main);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .search-input {
+      width: 230px;
+    }
+
+    .search-input:focus, .select-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    /* Dropdown Menü (Sütun Görünürlüğü) */
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      background: #fff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+      padding: 10px;
+      min-width: 220px;
+      z-index: 100;
+      display: none;
+    }
+
+    .dropdown-menu.open {
+      display: block;
+    }
+
+    .dropdown-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      font-size: 13px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .dropdown-item:hover {
+      background: var(--row-hover);
+    }
+
+    /* Tablo Çerçevesi */
+    .table-wrapper {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 0 0 10px 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    .table-scroll-x {
+      overflow-x: auto;
+      position: relative;
+    }
+
+    /* Tablo Başlığı */
+    .table-header {
+      display: flex;
+      background: var(--header-bg);
+      color: var(--header-text);
+      font-weight: 600;
+      font-size: 13px;
+      user-select: none;
+      position: relative;
+      min-width: max-content;
+    }
+
+    .header-checkbox-cell {
+      width: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .header-cell {
+      position: relative;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+      border-right: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: grab;
+      transition: background-color 0.15s, opacity 0.15s;
+    }
+
+    .header-cell:active {
+      cursor: grabbing;
+    }
+
+    .header-cell:hover {
+      background-color: #334155;
+    }
+
+    /* Sürükle-Bırak Görsel Göstergeleri */
+    .header-cell.dragging {
+      opacity: 0.45;
+      background-color: #0f172a;
+    }
+
+    .header-cell.drag-over-left {
+      box-shadow: inset 3px 0 0 0 #38bdf8;
+      background-color: #283548;
+    }
+
+    .header-cell.drag-over-right {
+      box-shadow: inset -3px 0 0 0 #38bdf8;
+      background-color: #283548;
+    }
+
+    .header-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .drag-handle-icon {
+      opacity: 0.45;
+      font-size: 12px;
+      letter-spacing: -1px;
+      flex-shrink: 0;
+    }
+
+    .header-cell:hover .drag-handle-icon {
+      opacity: 0.9;
+    }
+
+    .sort-icon {
+      font-size: 11px;
+      opacity: 0.7;
+      flex-shrink: 0;
+    }
+
+    /* Sütun Genişlik Tutamacı */
+    .resize-handle {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      cursor: col-resize;
+      z-index: 10;
+    }
+
+    .resize-handle:hover, .resize-handle.active {
+      background-color: #38bdf8;
+    }
+
+    /* Virtual Scroll Viewport */
+    .table-viewport {
+      height: 460px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      position: relative;
+      outline: none;
+      min-width: max-content;
+    }
+
+    .table-phantom {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: -1;
+    }
+
+    .table-content {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+    }
+
+    .table-row {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      background: #fff;
+      transition: background-color 0.1s;
+      align-items: stretch;
+    }
+
+    .table-row:hover {
+      background-color: var(--row-hover);
+    }
+
+    .table-row.selected {
+      background-color: var(--row-selected);
+    }
+
+    .row-checkbox-cell {
+      width: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .table-cell {
+      padding: 8px 14px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      border-right: 1px solid var(--border-color);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      word-break: break-word;
+      position: relative;
+    }
+
+    .table-cell.focused-cell {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -2px;
+      background-color: rgba(59, 130, 246, 0.06);
+      z-index: 2;
+    }
+
+    .cell-edit-input {
+      width: 100%;
+      height: 100%;
+      padding: 4px 8px;
+      font-size: 13.5px;
+      font-family: inherit;
+      border: 2px solid var(--primary);
+      border-radius: 4px;
+      outline: none;
+      background: #fff;
+    }
+
+    /* Alt Durum Çubuğu ve Sayfalama */
+    .table-footer {
+      background: #f8fafc;
+      border-top: 1px solid var(--border-color);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .footer-stats {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .footer-stats strong {
+      color: var(--text-main);
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Bildirim Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.25s;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .empty-state {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .kbd-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="page-header">
+    <h1 class="page-title">
+      Kurumsal Virtual Scroll Grid
+      <span class="badge" id="totalBadge">10.000 Kayıt</span>
+    </h1>
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+      <span class="kbd-hint">Başlıkları sürükleyerek sırasını değiştirin</span>
+      <span class="kbd-hint">Ok Tuşları: Gezinme</span>
+      <span class="kbd-hint">Enter / Çift Tık: Düzenle</span>
+    </div>
+  </div>
+
+  <!-- Üst Araç Çubuğu -->
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <div class="search-box">
+        <input type="text" id="searchInput" class="search-input" placeholder="Tüm sütunlarda ara...">
+      </div>
+      <select id="deptFilter" class="select-input">
+        <option value="">Tüm Departmanlar</option>
+      </select>
+      <select id="pageModeSelect" class="select-input" title="Görüntüleme Modu">
+        <option value="all">Kesintisiz Virtual Scroll (Tümü)</option>
+        <option value="250">Sayfalı: 250 Kayıt / Sayfa</option>
+        <option value="500">Sayfalı: 500 Kayıt / Sayfa</option>
+        <option value="1000">Sayfalı: 1.000 Kayıt / Sayfa</option>
+      </select>
+    </div>
+
+    <div class="toolbar-group">
+      <!-- Sütun Yönetimi -->
+      <div class="dropdown">
+        <button class="btn" id="colMenuBtn">Sütunlar ▾</button>
+        <div class="dropdown-menu" id="colDropdown">
+          <div class="dropdown-title">
+            <span>Görünür Sütunlar</span>
+            <button id="resetColsBtn" style="border:none;background:none;color:var(--primary);cursor:pointer;font-size:11px;font-weight:600;">Sıfırla</button>
+          </div>
+          <div id="colCheckboxList"></div>
+        </div>
+      </div>
+
+      <!-- JSON İçe / Dışa Aktarım -->
+      <input type="file" id="jsonFileInput" accept=".json" style="display: none;">
+      <button class="btn" id="importJsonBtn" title="Bilgisayardan JSON yükle">JSON Yükle</button>
+      <button class="btn" id="sampleJsonBtn" title="Örnek JSON formatını indir">Şablon JSON</button>
+      <button class="btn btn-primary" id="exportCsvBtn">CSV İndir</button>
+    </div>
+  </div>
+
+  <!-- Tablo Alanı -->
+  <div class="table-wrapper">
+    <div class="table-scroll-x" id="tableScrollX">
+      <div class="table-header" id="tableHeader"></div>
+      <div class="table-viewport" id="tableViewport" tabindex="0">
+        <div class="table-phantom" id="tablePhantom"></div>
+        <div class="table-content" id="tableContent"></div>
+      </div>
+    </div>
+
+    <!-- Alt Bilgi ve Sayfalama -->
+    <div class="table-footer">
+      <div class="footer-stats">
+        <span>Gösterilen: <strong id="filteredCountText">0</strong> kayıt</span>
+        <span>Seçili: <strong id="selectedCountText">0</strong></span>
+        <span>DOM Satırı: <strong id="domCountText">0</strong></span>
+      </div>
+
+      <div class="pagination-controls" id="paginationControls" style="display: none;">
+        <button class="btn" id="firstPageBtn">«</button>
+        <button class="btn" id="prevPageBtn">‹ Önceki</button>
+        <span id="pageInfoText" style="padding: 0 8px; font-weight: 600; color: var(--text-main);">Sayfa 1 / 1</span>
+        <button class="btn" id="nextPageBtn">Sonraki ›</button>
+        <button class="btn" id="lastPageBtn">»</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // 1. VARSAYILAN SÜTUN YAPILANDIRMASI (JSON)
+  const DEFAULT_COLUMNS = [
+    { key: "id", title: "ID", width: 80, editable: false, visible: true, type: "number" },
+    { key: "fullName", title: "Ad Soyad", width: 190, editable: true, visible: true, type: "text" },
+    { key: "department", title: "Departman", width: 160, editable: true, visible: true, type: "text" },
+    { key: "role", title: "Pozisyon", width: 170, editable: true, visible: true, type: "text" },
+    { key: "email", title: "E-Posta", width: 220, editable: true, visible: true, type: "text" },
+    { key: "salary", title: "Maaş (₺)", width: 130, editable: true, visible: true, type: "number" },
+    { key: "notes", title: "Açıklama / Notlar", width: 320, editable: true, visible: true, type: "text" }
+  ];
+
+  // 2. ÖRNEK VERİ ÜRETİCİ (10.000 KAYIT)
+  function generateMockData(count = 10000) {
+    const firstNames = ["Ahmet", "Mehmet", "Ayşe", "Fatma", "Mustafa", "Zeynep", "Emre", "Elif", "Can", "Selin", "Burak", "Deniz", "Mert", "Ceren", "Kaan"];
+    const lastNames = ["Yılmaz", "Kaya", "Demir", "Çelik", "Şahin", "Yıldız", "Yıldırım", "Öztürk", "Aydın", "Özdemir", "Arslan", "Doğan", "Kılıç", "Aslan", "Çetin"];
+    const departments = ["Yazılım Geliştirme", "Ürün Yönetimi", "İnsan Kaynakları", "Finans & Muhasebe", "Pazarlama", "Satış Operasyon", "Veri Bilimi"];
+    const roles = ["Kıdemli Uzman", "Takım Lideri", "Yönetici", "Analist", "Geliştirici", "Koordinatör", "Direktör"];
+    const sampleNotes = [
+      "Standart yıllık performans değerlendirmesi tamamlandı.",
+      "Yeni nesil mikroservis mimarisi geçiş projesinde aktif görev alıyor ve teknik dokümantasyonu yönetiyor.",
+      "Uzaktan çalışma modeline tam uyumlu.",
+      "Q3 hedeflerini %115 oranında başarıyla gerçekleştirdi. Ekip içi mentorluk desteği sağlıyor ve yeni başlayan uzmanların oryantasyon süreçlerini koordine ediyor.",
+      "Müşteri ilişkileri ve kurumsal sözleşme yenileme süreçlerinden sorumlu."
+    ];
+
+    const rows = new Array(count);
+    for (let i = 0; i < count; i++) {
+      const fn = firstNames[i % firstNames.length];
+      const ln = lastNames[(i * 7) % lastNames.length];
+      const dept = departments[i % departments.length];
+      const role = roles[(i * 3) % roles.length];
+      const salary = 32000 + ((i * 1350) % 85000);
+      const note = sampleNotes[i % sampleNotes.length];
+
+      rows[i] = {
+        id: i + 1,
+        fullName: `${fn} ${ln}`,
+        department: dept,
+        role: role,
+        email: `${fn.toLowerCase().replace(/ı/g,'i').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o')}.${ln.toLowerCase().replace(/ı/g,'i').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o')}${i + 1}@kurumsal.com.tr`,
+        salary: salary,
+        notes: note
+      };
+    }
+    return rows;
+  }
+
+  // 3. UYGULAMA DURUMU (STATE)
+  let columns = JSON.parse(JSON.stringify(DEFAULT_COLUMNS));
+  let allData = generateMockData(10000);
+  let filteredData = [...allData];
+  let pageData = [...filteredData];
+
+  let selectedIds = new Set();
+  let sortConfig = { key: null, direction: "asc" };
+  let searchQuery = "";
+  let departmentFilter = "";
+
+  // Sayfalama Durumu
+  let pageSize = "all";
+  let currentPage = 1;
+
+  // Dinamik Satır Yüksekliği Önbelleği
+  let rowHeights = [];
+  let prefixHeights = [];
+  let totalHeight = 0;
+  const BUFFER_ROWS = 6;
+
+  // Klavye Odağı ve Düzenleme Durumu
+  let focusedCell = { rowIndex: -1, colIndex: -1 };
+  let editingCell = null; // { rowIndex, colKey }
+
+  // Sütun Sürükle-Bırak (Drag & Drop) Durumu
+  let draggedColKey = null;
+
+  // DOM Referansları
+  const tableHeader = document.getElementById("tableHeader");
+  const tableViewport = document.getElementById("tableViewport");
+  const tablePhantom = document.getElementById("tablePhantom");
+  const tableContent = document.getElementById("tableContent");
+  const searchInput = document.getElementById("searchInput");
+  const deptFilter = document.getElementById("deptFilter");
+  const pageModeSelect = document.getElementById("pageModeSelect");
+  const colMenuBtn = document.getElementById("colMenuBtn");
+  const colDropdown = document.getElementById("colDropdown");
+  const colCheckboxList = document.getElementById("colCheckboxList");
+  const resetColsBtn = document.getElementById("resetColsBtn");
+  const exportCsvBtn = document.getElementById("exportCsvBtn");
+  const importJsonBtn = document.getElementById("importJsonBtn");
+  const sampleJsonBtn = document.getElementById("sampleJsonBtn");
+  const jsonFileInput = document.getElementById("jsonFileInput");
+
+  const totalBadge = document.getElementById("totalBadge");
+  const filteredCountText = document.getElementById("filteredCountText");
+  const selectedCountText = document.getElementById("selectedCountText");
+  const domCountText = document.getElementById("domCountText");
+
+  const paginationControls = document.getElementById("paginationControls");
+  const firstPageBtn = document.getElementById("firstPageBtn");
+  const prevPageBtn = document.getElementById("prevPageBtn");
+  const nextPageBtn = document.getElementById("nextPageBtn");
+  const lastPageBtn = document.getElementById("lastPageBtn");
+  const pageInfoText = document.getElementById("pageInfoText");
+
+  function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.remove("show"), 2600);
+  }
+
+  function getVisibleColumns() {
+    return columns.filter(c => c.visible);
+  }
+
+  // 4. DİNAMİK SATIR YÜKSEKLİĞİ HESAPLAMA (PREFIX SUM + BINARY SEARCH)
+  function recalculateRowHeights() {
+    const visibleCols = getVisibleColumns();
+    const count = pageData.length;
+    rowHeights = new Float64Array(count);
+    prefixHeights = new Float64Array(count + 1);
+    prefixHeights[0] = 0;
+
+    for (let i = 0; i < count; i++) {
+      const row = pageData[i];
+      let maxLines = 1;
+
+      for (let c = 0; c < visibleCols.length; c++) {
+        const col = visibleCols[c];
+        const val = row[col.key] != null ? String(row[col.key]) : "";
+        // Sütun genişliğine göre ortalama karakter kapasitesi
+        const usableWidth = Math.max(40, col.width - 28);
+        const charsPerLine = Math.max(6, Math.floor(usableWidth / 7.5));
+        const lines = Math.ceil(val.length / charsPerLine);
+        if (lines > maxLines) maxLines = lines;
+      }
+
+      const h = Math.max(38, maxLines * 20 + 16);
+      rowHeights[i] = h;
+      prefixHeights[i + 1] = prefixHeights[i] + h;
+    }
+
+    totalHeight = prefixHeights[count];
+    tablePhantom.style.height = `${totalHeight}px`;
+  }
+
+  function findStartRowIndex(scrollTop) {
+    let low = 0;
+    let high = pageData.length - 1;
+    let ans = 0;
+    while (low <= high) {
+      const mid = (low + high) >> 1;
+      if (prefixHeights[mid] <= scrollTop) {
+        ans = mid;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return ans;
+  }
+
+  // 5. BAŞLIK VE SÜTUN SÜRÜKLE-BIRAK (REORDER) + GENİŞLİK SÜRÜKLEME (RESIZE)
+  function renderHeader() {
+    const visibleCols = getVisibleColumns();
+    const allFilteredSelected = filteredData.length > 0 && filteredData.every(r => selectedIds.has(r.id));
+
+    let html = `
+      <div class="header-checkbox-cell">
+        <input type="checkbox" id="selectAllCheckbox" ${allFilteredSelected ? "checked" : ""} title="Tümünü Seç / Kaldır">
+      </div>
+    `;
+
+    visibleCols.forEach(col => {
+      let sortArrow = "⇅";
+      if (sortConfig.key === col.key) {
+        sortArrow = sortConfig.direction === "asc" ? "▲" : "▼";
+      }
+
+      html += `
+        <div class="header-cell" draggable="true" data-key="${col.key}" style="width: ${col.width}px;">
+          <div class="header-title-wrap">
+            <span class="drag-handle-icon" title="Sütunu sürükleyip taşıyın">⋮⋮</span>
+            <span>${escapeHtml(col.title)}</span>
+          </div>
+          <span class="sort-icon">${sortArrow}</span>
+          <div class="resize-handle" data-resize-key="${col.key}" title="Genişliği değiştirmek için sürükleyin"></div>
+        </div>
+      `;
+    });
+
+    tableHeader.innerHTML = html;
+
+    // Tümünü Seç Olayı
+    const selectAllCb = document.getElementById("selectAllCheckbox");
+    if (selectAllCb) {
+      selectAllCb.addEventListener("change", (e) => {
+        if (e.target.checked) {
+          filteredData.forEach(r => selectedIds.add(r.id));
+        } else {
+          filteredData.forEach(r => selectedIds.delete(r.id));
+        }
+        updateStats();
+        renderVisibleRows();
+      });
+    }
+
+    // Başlık Hücresi Etkileşimleri (Sıralama, Genişlik Ayarı, Sürükle-Bırak Sıra Değiştirme)
+    tableHeader.querySelectorAll(".header-cell").forEach(cell => {
+      const key = cell.dataset.key;
+
+      // Tıklama ile Sıralama (Resize tutamacına tıklanmadıysa)
+      cell.addEventListener("click", (e) => {
+        if (e.target.classList.contains("resize-handle")) return;
+        toggleSort(key);
+      });
+
+      // Sürükle-Bırak: Başlangıç
+      cell.addEventListener("dragstart", (e) => {
+        if (e.target.classList.contains("resize-handle")) {
+          e.preventDefault();
+          return;
+        }
+        draggedColKey = key;
+        cell.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", key);
+      });
+
+      // Sürükle-Bırak: Üzerinden Geçerken
+      cell.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        if (!draggedColKey || draggedColKey === key) return;
+
+        const rect = cell.getBoundingClientRect();
+        const midpoint = rect.left + rect.width / 2;
+        cell.classList.remove("drag-over-left", "drag-over-right");
+        if (e.clientX < midpoint) {
+          cell.classList.add("drag-over-left");
+        } else {
+          cell.classList.add("drag-over-right");
+        }
+      });
+
+      // Sürükle-Bırak: Alandan Çıkarken
+      cell.addEventListener("dragleave", () => {
+        cell.classList.remove("drag-over-left", "drag-over-right");
+      });
+
+      // Sürükle-Bırak: Bırakıldığında
+      cell.addEventListener("drop", (e) => {
+        e.preventDefault();
+        const insertAfter = cell.classList.contains("drag-over-right");
+        cell.classList.remove("drag-over-left", "drag-over-right");
+
+        if (!draggedColKey || draggedColKey === key) return;
+
+        reorderColumns(draggedColKey, key, insertAfter);
+      });
+
+      // Sürükle-Bırak: Bitiş
+      cell.addEventListener("dragend", () => {
+        draggedColKey = null;
+        tableHeader.querySelectorAll(".header-cell").forEach(c => {
+          c.classList.remove("dragging", "drag-over-left", "drag-over-right");
+        });
+      });
+    });
+
+    // Genişlik Sürükleme Tutamaçları
+    tableHeader.querySelectorAll(".resize-handle").forEach(handle => {
+      handle.addEventListener("mousedown", initColumnResize);
+    });
+  }
+
+  function reorderColumns(sourceKey, targetKey, insertAfter) {
+    const sourceIndex = columns.findIndex(c => c.key === sourceKey);
+    if (sourceIndex === -1) return;
+
+    const [movedCol] = columns.splice(sourceIndex, 1);
+    let targetIndex = columns.findIndex(c => c.key === targetKey);
+    if (targetIndex === -1) {
+      columns.push(movedCol);
+    } else {
+      if (insertAfter) targetIndex += 1;
+      columns.splice(targetIndex, 0, movedCol);
+    }
+
+    renderColumnMenu();
+    renderHeader();
+    renderVisibleRows();
+    showToast(`"${movedCol.title}" sütununun sırası güncellendi.`);
+  }
+
+  function initColumnResize(e) {
+    e.stopPropagation();
+    e.preventDefault();
+
+    const handle = e.target;
+    const key = handle.dataset.resizeKey;
+    const col = columns.find(c => c.key === key);
+    if (!col) return;
+
+    const headerCell = handle.parentElement;
+    // Genişlik sürüklenirken başlığın draggable özelliğini geçici kapat
+    headerCell.setAttribute("draggable", "false");
+    handle.classList.add("active");
+
+    const startX = e.clientX;
+    const startWidth = col.width;
+
+    function onMouseMove(moveEvent) {
+      const delta = moveEvent.clientX - startX;
+      col.width = Math.max(65, startWidth + delta);
+      headerCell.style.width = `${col.width}px`;
+      recalculateRowHeights();
+      renderVisibleRows();
+    }
+
+    function onMouseUp() {
+      handle.classList.remove("active");
+      headerCell.setAttribute("draggable", "true");
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    }
+
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  }
+
+  // 6. SÜTUN GÖRÜNÜRLÜK MENÜSÜ
+  function renderColumnMenu() {
+    colCheckboxList.innerHTML = columns.map(col => `
+      <label class="dropdown-item">
+        <input type="checkbox" data-col-toggle="${col.key}" ${col.visible ? "checked" : ""}>
+        <span>${escapeHtml(col.title)}</span>
+      </label>
+    `).join("");
+
+    colCheckboxList.querySelectorAll("input[type='checkbox']").forEach(cb => {
+      cb.addEventListener("change", (e) => {
+        const key = e.target.dataset.colToggle;
+        const visibleCount = columns.filter(c => c.visible).length;
+        if (!e.target.checked && visibleCount <= 1) {
+          e.target.checked = true;
+          showToast("En az bir sütun görünür kalmalıdır.");
+          return;
+        }
+        const col = columns.find(c => c.key === key);
+        if (col) col.visible = e.target.checked;
+
+        recalculateRowHeights();
+        renderHeader();
+        renderVisibleRows();
+      });
+    });
+  }
+
+  // 7. SANAL SATIR RENDER MOTORU
+  function renderVisibleRows() {
+    if (pageData.length === 0) {
+      tableContent.style.transform = "translateY(0px)";
+      tableContent.innerHTML = `<div class="empty-state">Arama kriterlerinize uygun kayıt bulunamadı.</div>`;
+      domCountText.textContent = "0";
+      return;
+    }
+
+    const scrollTop = tableViewport.scrollTop;
+    const viewportHeight = tableViewport.clientHeight;
+
+    const rawStart = findStartRowIndex(scrollTop);
+    const startIndex = Math.max(0, rawStart - BUFFER_ROWS);
+
+    let endIndex = rawStart;
+    while (endIndex < pageData.length && prefixHeights[endIndex] < scrollTop + viewportHeight) {
+      endIndex++;
+    }
+    endIndex = Math.min(pageData.length, endIndex + BUFFER_ROWS);
+
+    const offsetY = prefixHeights[startIndex];
+    tableContent.style.transform = `translateY(${offsetY}px)`;
+
+    const visibleCols = getVisibleColumns();
+    let rowsHtml = "";
+
+    for (let i = startIndex; i < endIndex; i++) {
+      const row = pageData[i];
+      const isSelected = selectedIds.has(row.id);
+      const height = rowHeights[i];
+
+      let cellsHtml = `
+        <div class="row-checkbox-cell">
+          <input type="checkbox" class="row-select-cb" data-id="${row.id}" ${isSelected ? "checked" : ""}>
+        </div>
+      `;
+
+      for (let c = 0; c < visibleCols.length; c++) {
+        const col = visibleCols[c];
+        const isFocused = focusedCell.rowIndex === i && focusedCell.colIndex === c;
+        const isEditing = editingCell && editingCell.rowIndex === i && editingCell.colKey === col.key;
+
+        let displayVal = row[col.key] != null ? row[col.key] : "";
+        if (col.key === "salary" && typeof displayVal === "number" && !isEditing) {
+          displayVal = displayVal.toLocaleString("tr-TR") + " ₺";
+        } else {
+          displayVal = escapeHtml(String(displayVal));
+        }
+
+        if (isEditing) {
+          const rawVal = row[col.key] != null ? escapeHtml(String(row[col.key])) : "";
+          cellsHtml += `
+            <div class="table-cell focused-cell" style="width: ${col.width}px;" data-row-idx="${i}" data-col-idx="${c}" data-key="${col.key}">
+              <input type="text" class="cell-edit-input" id="activeCellInput" value="${rawVal}">
+            </div>
+          `;
+        } else {
+          cellsHtml += `
+            <div class="table-cell ${isFocused ? "focused-cell" : ""}" style="width: ${col.width}px;" data-row-idx="${i}" data-col-idx="${c}" data-key="${col.key}">
+              ${displayVal}
+            </div>
+          `;
+        }
+      }
+
+      rowsHtml += `
+        <div class="table-row ${isSelected ? "selected" : ""}" style="height: ${height}px;" data-row-idx="${i}" data-id="${row.id}">
+          ${cellsHtml}
+        </div>
+      `;
+    }
+
+    tableContent.innerHTML = rowsHtml;
+    domCountText.textContent = (endIndex - startIndex).toString();
+
+    // Aktif hücre düzenleme inputu varsa odaklan
+    const activeInput = document.getElementById("activeCellInput");
+    if (activeInput) {
+      activeInput.focus();
+      activeInput.select();
+
+      activeInput.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") {
+          commitCellEdit(activeInput.value);
+        } else if (e.key === "Escape") {
+          editingCell = null;
+          renderVisibleRows();
+          tableViewport.focus();
+        }
+      });
+
+      activeInput.addEventListener("blur", () => {
+        if (editingCell) {
+          commitCellEdit(activeInput.value);
+        }
+      });
+    }
+  }
+
+  // 8. HÜCRE DÜZENLEME İŞLEMLERİ
+  function startCellEdit(rowIndex, colKey) {
+    const col = columns.find(c => c.key === colKey);
+    if (!col || !col.editable) {
+      showToast("Bu sütun salt okunurdur.");
+      return;
+    }
+    editingCell = { rowIndex, colKey };
+    renderVisibleRows();
+  }
+
+  function commitCellEdit(newValue) {
+    if (!editingCell) return;
+    const { rowIndex, colKey } = editingCell;
+    const row = pageData[rowIndex];
+    const col = columns.find(c => c.key === colKey);
+
+    if (row && col) {
+      if (col.type === "number") {
+        const parsed = Number(String(newValue).replace(/[^0-9.-]+/g, ""));
+        row[colKey] = isNaN(parsed) ? 0 : parsed;
+      } else {
+        row[colKey] = newValue;
+      }
+      showToast("Hücre güncellendi.");
+    }
+
+    editingCell = null;
+    recalculateRowHeights();
+    renderVisibleRows();
+    tableViewport.focus();
+  }
+
+  // 9. FİLTRELEME, SIRALAMA VE SAYFALAMA
+  function populateDepartmentFilter() {
+    const depts = [...new Set(allData.map(r => r.department).filter(Boolean))].sort();
+    deptFilter.innerHTML = `<option value="">Tüm Departmanlar</option>` +
+      depts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+  }
+
+  function applyFiltersAndSort(resetScroll = true) {
+    const q = searchQuery.trim().toLowerCase();
+    const visibleKeys = getVisibleColumns().map(c => c.key);
+
+    filteredData = allData.filter(row => {
+      if (departmentFilter && row.department !== departmentFilter) return false;
+      if (!q) return true;
+      return visibleKeys.some(k => {
+        const val = row[k];
+        return val != null && String(val).toLowerCase().includes(q);
+      });
+    });
+
+    if (sortConfig.key) {
+      const { key, direction } = sortConfig;
+      const mult = direction === "asc" ? 1 : -1;
+      filteredData.sort((a, b) => {
+        const valA = a[key];
+        const valB = b[key];
+        if (typeof valA === "number" && typeof valB === "number") {
+          return (valA - valB) * mult;
+        }
+        return String(valA ?? "").localeCompare(String(valB ?? ""), "tr") * mult;
+      });
+    }
+
+    currentPage = 1;
+    applyPagination(resetScroll);
+  }
+
+  function applyPagination(resetScroll = true) {
+    const totalFiltered = filteredData.length;
+
+    if (pageSize === "all") {
+      pageData = filteredData;
+      paginationControls.style.display = "none";
+    } else {
+      const size = Number(pageSize);
+      const totalPages = Math.max(1, Math.ceil(totalFiltered / size));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * size;
+      pageData = filteredData.slice(start, start + size);
+
+      paginationControls.style.display = "flex";
+      pageInfoText.textContent = `Sayfa ${currentPage} / ${totalPages}`;
+      firstPageBtn.disabled = currentPage <= 1;
+      prevPageBtn.disabled = currentPage <= 1;
+      nextPageBtn.disabled = currentPage >= totalPages;
+      lastPageBtn.disabled = currentPage >= totalPages;
+    }
+
+    focusedCell = { rowIndex: -1, colIndex: -1 };
+    editingCell = null;
+
+    recalculateRowHeights();
+    if (resetScroll) tableViewport.scrollTop = 0;
+    renderHeader();
+    renderVisibleRows();
+    updateStats();
+  }
+
+  function toggleSort(key) {
+    if (sortConfig.key === key) {
+      sortConfig.direction = sortConfig.direction === "asc" ? "desc" : "asc";
+    } else {
+      sortConfig.key = key;
+      sortConfig.direction = "asc";
+    }
+    applyFiltersAndSort(false);
+  }
+
+  function updateStats() {
+    totalBadge.textContent = `${allData.length.toLocaleString("tr-TR")} Kayıt`;
+    filteredCountText.textContent = filteredData.length.toLocaleString("tr-TR");
+    selectedCountText.textContent = selectedIds.size.toLocaleString("tr-TR");
+  }
+
+  // 10. KLAVYE NAVİGASYONU
+  tableViewport.addEventListener("keydown", (e) => {
+    if (editingCell) return;
+    if (pageData.length === 0) return;
+
+    const visibleCols = getVisibleColumns();
+    if (visibleCols.length === 0) return;
+
+    let { rowIndex, colIndex } = focusedCell;
+    if (rowIndex === -1) rowIndex = 0;
+    if (colIndex === -1) colIndex = 0;
+
+    let handled = true;
+
+    switch (e.key) {
+      case "ArrowDown":
+        rowIndex = Math.min(pageData.length - 1, rowIndex + 1);
+        break;
+      case "ArrowUp":
+        rowIndex = Math.max(0, rowIndex - 1);
+        break;
+      case "ArrowRight":
+        colIndex = Math.min(visibleCols.length - 1, colIndex + 1);
+        break;
+      case "ArrowLeft":
+        colIndex = Math.max(0, colIndex - 1);
+        break;
+      case "Enter":
+        startCellEdit(rowIndex, visibleCols[colIndex].key);
+        return;
+      case " ":
+        const row = pageData[rowIndex];
+        if (row) {
+          if (selectedIds.has(row.id)) selectedIds.delete(row.id);
+          else selectedIds.add(row.id);
+          updateStats();
+          renderHeader();
+          renderVisibleRows();
+        }
+        return;
+      default:
+        handled = false;
+    }
+
+    if (handled) {
+      e.preventDefault();
+      focusedCell = { rowIndex, colIndex };
+      ensureRowVisible(rowIndex);
+      renderVisibleRows();
+    }
+  });
+
+  function ensureRowVisible(rowIndex) {
+    const rowTop = prefixHeights[rowIndex];
+    const rowBottom = prefixHeights[rowIndex + 1];
+    const viewTop = tableViewport.scrollTop;
+    const viewBottom = viewTop + tableViewport.clientHeight;
+
+    if (rowTop < viewTop) {
+      tableViewport.scrollTop = rowTop;
+    } else if (rowBottom > viewBottom) {
+      tableViewport.scrollTop = rowBottom - tableViewport.clientHeight;
+    }
+  }
+
+  // 11. TABLO İÇİ TIKLAMA VE ÇİFT TIKLAMA OLAYLARI
+  tableContent.addEventListener("click", (e) => {
+    if (e.target.classList.contains("row-select-cb")) {
+      const id = Number(e.target.dataset.id);
+      if (e.target.checked) selectedIds.add(id);
+      else selectedIds.delete(id);
+      updateStats();
+      renderHeader();
+      renderVisibleRows();
+      return;
+    }
+
+    const cell = e.target.closest(".table-cell");
+    if (cell) {
+      const rowIndex = Number(cell.dataset.rowIdx);
+      const colIndex = Number(cell.dataset.colIdx);
+      focusedCell = { rowIndex, colIndex };
+      renderVisibleRows();
+    }
+  });
+
+  tableContent.addEventListener("dblclick", (e) => {
+    const cell = e.target.closest(".table-cell");
+    if (cell) {
+      const rowIndex = Number(cell.dataset.rowIdx);
+      const key = cell.dataset.key;
+      startCellEdit(rowIndex, key);
+    }
+  });
+
+  // 12. JSON İÇE AKTARMA VE CSV DIŞA AKTARMA
+  importJsonBtn.addEventListener("click", () => jsonFileInput.click());
+
+  jsonFileInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const keys = Object.keys(parsed[0]);
+          columns = keys.map((k, idx) => ({
+            key: k,
+            title: k.charAt(0).toUpperCase() + k.slice(1),
+            width: 160,
+            editable: idx !== 0,
+            visible: true,
+            type: typeof parsed[0][k] === "number" ? "number" : "text"
+          }));
+          allData = parsed.map((item, i) => ({ id: item.id ?? i + 1, ...item }));
+        } else if (parsed.columns && Array.isArray(parsed.data)) {
+          columns = parsed.columns.map(c => ({
+            width: 160,
+            editable: true,
+            visible: true,
+            type: "text",
+            ...c
+          }));
+          allData = parsed.data.map((item, i) => ({ id: item.id ?? i + 1, ...item }));
+        } else {
+          throw new Error("Geçersiz JSON formatı");
+        }
+
+        selectedIds.clear();
+        sortConfig = { key: null, direction: "asc" };
+        populateDepartmentFilter();
+        renderColumnMenu();
+        applyFiltersAndSort(true);
+        showToast(`${allData.length.toLocaleString("tr-TR")} kayıt başarıyla yüklendi.`);
+      } catch (err) {
+        showToast("Hata: Geçerli bir JSON dosyası seçin.");
+      }
+      jsonFileInput.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  sampleJsonBtn.addEventListener("click", () => {
+    const sample = {
+      columns: columns.map(({ key, title, width, editable, type }) => ({ key, title, width, editable, type })),
+      data: allData.slice(0, 5)
+    };
+    const blob = new Blob([JSON.stringify(sample, null, 2)], { type: "application/json" });
+    downloadBlob(blob, "tablo_sablonu.json");
+  });
+
+  exportCsvBtn.addEventListener("click", () => {
+    const rowsToExport = selectedIds.size > 0
+      ? filteredData.filter(r => selectedIds.has(r.id))
+      : filteredData;
+
+    if (rowsToExport.length === 0) {
+      showToast("Dışa aktarılacak kayıt bulunamadı.");
+      return;
+    }
+
+    const visibleCols = getVisibleColumns();
+    const headerRow = visibleCols.map(c => `"${c.title.replace(/"/g, '""')}"`).join(";");
+    const bodyRows = rowsToExport.map(row => {
+      return visibleCols.map(c => {
+        const val = row[c.key] != null ? String(row[c.key]) : "";
+        return `"${val.replace(/"/g, '""')}"`;
+      }).join(";");
+    });
+
+    const csvContent = "﻿" + [headerRow, ...bodyRows].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    downloadBlob(blob, `tablo_verileri_${rowsToExport.length}_kayit.csv`);
+    showToast(`${rowsToExport.length.toLocaleString("tr-TR")} kayıt CSV olarak indirildi.`);
+  });
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // 13. GENEL EVENT LISTENER'LAR VE BAŞLATMA
+  let scrollTicking = false;
+  tableViewport.addEventListener("scroll", () => {
+    if (!scrollTicking) {
+      window.requestAnimationFrame(() => {
+        renderVisibleRows();
+        scrollTicking = false;
+      });
+      scrollTicking = true;
+    }
+  });
+
+  let searchDebounce;
+  searchInput.addEventListener("input", (e) => {
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+      searchQuery = e.target.value;
+      applyFiltersAndSort(true);
+    }, 150);
+  });
+
+  deptFilter.addEventListener("change", (e) => {
+    departmentFilter = e.target.value;
+    applyFiltersAndSort(true);
+  });
+
+  pageModeSelect.addEventListener("change", (e) => {
+    pageSize = e.target.value;
+    currentPage = 1;
+    applyPagination(true);
+  });
+
+  firstPageBtn.addEventListener("click", () => { currentPage = 1; applyPagination(true); });
+  prevPageBtn.addEventListener("click", () => { if (currentPage > 1) { currentPage--; applyPagination(true); } });
+  nextPageBtn.addEventListener("click", () => { currentPage++; applyPagination(true); });
+  lastPageBtn.addEventListener("click", () => {
+    const totalPages = Math.ceil(filteredData.length / Number(pageSize));
+    currentPage = totalPages;
+    applyPagination(true);
+  });
+
+  colMenuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    colDropdown.classList.toggle("open");
+  });
+
+  resetColsBtn.addEventListener("click", () => {
+    columns = JSON.parse(JSON.stringify(DEFAULT_COLUMNS));
+    renderColumnMenu();
+    recalculateRowHeights();
+    renderHeader();
+    renderVisibleRows();
+    showToast("Sütun sırası ve genişlikleri sıfırlandı.");
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!colDropdown.contains(e.target) && e.target !== colMenuBtn) {
+      colDropdown.classList.remove("open");
+    }
+  });
+
+  // İlk Yükleme
+  populateDepartmentFilter();
+  renderColumnMenu();
+  applyFiltersAndSort(true);
+</script>
+</body>
+</html>

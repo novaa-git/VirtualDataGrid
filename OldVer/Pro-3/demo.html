@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VirtualDataGrid v3.0 — Tam Özellikli Demo</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .header-bar h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .controls button {
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .controls button:hover {
+      background: #e2e8f0;
+    }
+    .action-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      color: #0f172a;
+    }
+    .action-btn:hover {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-bar">
+      <h1>VirtualDataGrid v3.0 (10.000 Kayıt)</h1>
+      <div class="controls">
+        <button onclick="grid.setTheme('light')">Açık Tema</button>
+        <button onclick="grid.setTheme('dark')">Koyu Tema</button>
+        <button onclick="grid.setTheme('emerald')">Zümrüt</button>
+        <button onclick="grid.setTheme('light', { '--vdg-primary': '#ea580c', '--vdg-header-bg': '#7c2d12' })">Özel Turuncu</button>
+        <button onclick="grid.setRowHeight(34)">Sıkı (34px)</button>
+        <button onclick="grid.setRowHeight(44)">Normal (44px)</button>
+      </div>
+    </div>
+
+    <!-- Tablo Bağlantı Noktası -->
+    <div id="personelGrid"></div>
+  </div>
+
+  <!-- Harici JS Bileşeni -->
+  <script src="virtual-data-grid.js"></script>
+  <script>
+    const departments = ['Yazılım Geliştirme', 'Ürün Yönetimi', 'Finans & Muhasebe', 'İnsan Kaynakları', 'Pazarlama', 'Satış Operasyon'];
+    const statuses = ['Aktif', 'İzinli', 'Uzaktan', 'Pasif'];
+
+    // 10.000 Örnek Kayıt Üretimi
+    const sampleData = Array.from({ length: 10000 }, (_, i) => {
+      const salary = 32000 + ((i * 1750) % 68000);
+      const performance = 35 + ((i * 13) % 66);
+      return {
+        id: i + 1,
+        fullName: `Çalışan Personel #${i + 1}`,
+        department: departments[i % departments.length],
+        status: statuses[i % statuses.length],
+        performance: performance,
+        salary: salary,
+        email: `personel.${i + 1}@kurumsal.com.tr`,
+        city: ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya'][i % 5]
+      };
+    });
+
+    // Sütun Tanımları (Sticky Sütunlar + Koşullu Hücre Stili + Özel Hücre Şablonları)
+    const columns = [
+      {
+        key: 'id',
+        title: 'ID',
+        width: 75,
+        sticky: true, // Yatay kaydırmada sabit kalır
+        align: 'center'
+      },
+      {
+        key: 'fullName',
+        title: 'Ad Soyad',
+        width: 210,
+        sticky: true, // Yatay kaydırmada sabit kalır
+        editable: true
+      },
+      {
+        key: 'status',
+        title: 'Durum',
+        width: 130,
+        align: 'center',
+        // Özel Hücre Şablonu: Durum Rozeti (Badge)
+        render: (val) => {
+          const colors = {
+            'Aktif': 'background:#dcfce7;color:#166534;',
+            'Uzaktan': 'background:#dbeafe;color:#1e40af;',
+            'İzinli': 'background:#fef3c7;color:#92400e;',
+            'Pasif': 'background:#fee2e2;color:#991b1b;'
+          };
+          return `<span class="vdg-badge" style="${colors[val] || ''}">${val}</span>`;
+        }
+      },
+      {
+        key: 'performance',
+        title: 'Performans',
+        width: 170,
+        // Özel Hücre Şablonu: İlerleme Çubuğu (Progress Bar)
+        render: (val) => {
+          const barColor = val >= 80 ? '#16a34a' : (val >= 50 ? '#2563eb' : '#dc2626');
+          return `
+            <div style="display:flex;align-items:center;gap:8px;width:100%;">
+              <div class="vdg-progress">
+                <div class="vdg-progress-bar" style="width:${val}%;background:${barColor};"></div>
+              </div>
+              <span style="font-size:12px;font-weight:600;min-width:34px;">%${val}</span>
+            </div>
+          `;
+        }
+      },
+      {
+        key: 'salary',
+        title: 'Maaş (₺)',
+        width: 140,
+        align: 'right',
+        editable: true,
+        // Hücre Bazlı Koşullu Renklendirme
+        cellStyle: (val) => {
+          if (val >= 85000) return { color: '#15803d', fontWeight: '700' };
+          if (val < 40000) return { color: '#b91c1c' };
+          return null;
+        },
+        render: (val) => `${Number(val).toLocaleString('tr-TR')} ₺`
+      },
+      {
+        key: 'department',
+        title: 'Departman',
+        width: 190,
+        editable: true
+      },
+      {
+        key: 'city',
+        title: 'Şehir',
+        width: 130,
+        editable: true
+      },
+      {
+        key: 'email',
+        title: 'E-Posta Adresi',
+        width: 240,
+        editable: true
+      },
+      {
+        key: 'actions',
+        title: 'İşlemler',
+        width: 120,
+        sortable: false,
+        align: 'center',
+        // Özel Hücre Şablonu: Etkileşimli İşlem Butonu
+        render: (_, row) => {
+          const btn = document.createElement('button');
+          btn.className = 'action-btn';
+          btn.textContent = 'Detay Gör';
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            alert(`Personel Detayı:\nAd: ${row.fullName}\nDepartman: ${row.department}\nMaaş: ${row.salary.toLocaleString('tr-TR')} ₺`);
+          };
+          return btn;
+        }
+      }
+    ];
+
+    // Grid Başlatma
+    const grid = new VirtualDataGrid('#personelGrid', {
+      columns: columns,
+      data: sampleData,
+      rowHeight: 44,
+      height: 480,
+      theme: 'light',
+      stickySelection: true,
+      storageKey: 'vdg_v3_demo_prefs',
+
+      // Satır Bazlı Koşullu Renklendirme (Pasif personellerin satır arka planı vurgulanır)
+      rowStyle: (row) => {
+        if (row.status === 'Pasif') {
+          return { backgroundColor: 'rgba(239, 68, 68, 0.06)' };
+        }
+        return null;
+      },
+
+      onCellEdit: ({ row, key, oldValue, newValue }) => {
+        console.log(`Güncellendi [ID: ${row.id}] ${key}: ${oldValue} -> ${newValue}`);
+      }
+    });
+  </script>
+</body>
+</html>
