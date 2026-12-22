@@ -1,6 +1,6 @@
 # VirtualDataGrid v3.0
 
-VirtualDataGrid harici kütüphane bağımlılığı bulunmayan (Vanilla JS), on binlerce kayıttan oluşan veri setlerini, sabit satır yüksekliği ve sanal kaydırma (virtual scrolling) tekniğiyle yüksek performansta listeleyen tablo bileşenidir. 
+VirtualDataGrid harici kütüphane bağımlılığı bulunmayan, binlerce kayıttan oluşan veri setlerini, sabit satır yüksekliği ve sanal kaydırma (virtual scrolling) tekniğiyle yüksek performansta listeleyen tablo bileşenidir. 
 
 > 🌐 **[Read in English (README.en.md)](./README.en.md)**
 
